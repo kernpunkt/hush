@@ -30,7 +30,7 @@ Add the vault as a backend of type `azure-key-vault` in your [project setting](/
 ```
 
 - **`vaultUrl`** is the address of the vault, `https://<vault-name>.vault.azure.net`. The vault name has 3 to 24 letters, digits and hyphens; it starts with a letter, ends with a letter or a digit and has no two hyphens in a row. A `/` at the end is fine, a path after it isn't. Only vaults in public Azure work; China and Government clouds use other addresses.
-- **`tenantId`** is optional: the tenant (directory) the vault belongs to, as a GUID. Set it when you sign in as a guest in someone else's tenant. `az account show --query tenantId` shows the ID of the tenant you are signed in to.
+- **`tenantId`** is optional: the tenant (directory) the vault belongs to, as a GUID. Set it when you sign in as a guest in someone else's tenant. Take the vault's tenant, not the one of your account: the Azure portal shows it on the vault, and `az keyvault show --name <vault> --query properties.tenantId` prints it.
 
 A project that only uses Azure needs **no `AWS_PROFILE`**.
 
@@ -78,7 +78,7 @@ export AZURE_CLIENT_SECRET=<its secret>
 The variables win over an Azure CLI sign-in. Keep the secret out of the repository and out of `hush.config.json`.
 +++
 
-Without either, Hush! says that you aren't signed in, with the `az login` command to run (including `--tenant` if the project setting names one). Most commands end with this one line. `copy` shows it as the reason below each key it couldn't copy, and `list` with several backends shows it in place of the vault's table and still lists the other backends.
+Without either, Hush! says that you aren't signed in, with the `az login` command to run (including `--tenant` if the project setting names one). Most commands end with this one line. `copy` shows it as the reason below each key it couldn't copy, and `list` with several backends shows it in place of the vault's table and still lists the other backends. If Azure refuses the sign-in, `az login` doesn't help: Hush! says so and names what to check, such as the `AZURE_*` variables (an expired client secret, for example) or a `tenantId` that isn't the vault's tenant.
 
 ## Limits
 
@@ -100,13 +100,15 @@ A Key Vault is stricter than the AWS Secrets Manager. Hush! checks names and siz
 
 Every message is written by Hush! and never contains the value of a secret. The first line says what happened, the lines below it what to do.
 
-| Message starts with                                 | What to do                                                                                |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| You are not signed in to Azure                      | Run the `az login` command it names, or set the variables of the technical access.        |
-| You may not read / write / list / delete …          | Ask the vault's operators for the role it names. A role you just got needs a few minutes. |
-| The vault blocks requests from this network address | The vault's firewall refuses your network. Ask the operators to allow it.                 |
-| The secret … is disabled in Azure Key Vault         | Enable it in the portal or with the `az` command it names.                                |
-| The secret … is deleted, and its name stays taken   | Recover it, or delete it for good with `--force` if purge protection is off.              |
-| The name … can't be used in Azure Key Vault         | Pick a key with letters, digits and hyphens only.                                         |
+| Message starts with                                   | What to do                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| You are not signed in to Azure                        | Run the `az login` command it names, or set the variables of the technical access.        |
+| Azure refused the sign-in                             | Check what it names: the `AZURE_*` variables, or the tenant in `tenantId`.                |
+| You may not read / write / list / delete …            | Ask the vault's operators for the role it names. A role you just got needs a few minutes. |
+| The vault blocks requests from this network address   | The vault's firewall refuses your network. Ask the operators to allow it.                 |
+| The vault accepts no requests from the public network | Connect through the network the vault allows (VPN or private link), or ask its operators. |
+| The secret … is disabled in Azure Key Vault           | Enable it in the portal or with the `az` command it names.                                |
+| The secret … is deleted, and its name stays taken     | Recover it, or delete it for good with `--force` if purge protection is off.              |
+| The name … can't be used in Azure Key Vault           | Pick a key with letters, digits and hyphens only.                                         |
 
 To move secrets from AWS into a vault, see [Moving secrets to another backend](/backends/moving-secrets).

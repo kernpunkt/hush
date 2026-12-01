@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import AzureBackend, { MAX_VALUE_BYTES } from "../../../src/backends/azure/AzureBackend";
 import { BackendError } from "../../../src/backends/BackendError";
 import { stripAnsi } from "../../../src/utils/ChalkTable";
@@ -9,6 +9,9 @@ import {
     fakeKeyVault,
     firewallError,
     keyVaultError,
+    otherTenantError,
+    publicAccessDisabledError,
+    refusedSignInError,
     restError,
     secretDisabledError,
 } from "../../support/fakeKeyVault";
@@ -346,6 +349,21 @@ describe("AC-F04-7: deleting (BR-08)", () => {
             () => firewallError(),
             "the firewall of Azure Key Vault example-vault-1 blocks requests from this network address; ask its operators to allow it.",
         ],
+        [
+            "public network access that is disabled",
+            () => publicAccessDisabledError(),
+            "public network access to Azure Key Vault example-vault-1 is disabled; connect through the network the vault allows (VPN or private link), or ask its operators.",
+        ],
+        [
+            "a missing role in a vault whose name contains purge-protection",
+            () =>
+                restError(
+                    403,
+                    "Forbidden",
+                    "Caller is not authorized to perform action on resource.\r\nIf role assignments, deny assignments or role definitions were changed recently, please observe propagation time.\r\nCaller: appid=00000000-aaaa-bbbb-cccc-000000000000;oid=00000000-dddd-eeee-ffff-000000000000\r\nAction: 'Microsoft.KeyVault/vaults/secrets/purge/action'\r\nResource: '/subscriptions/00000000-1111-2222-3333-000000000000/resourcegroups/example-purge-protection-rg/providers/microsoft.keyvault/vaults/hush-purge-protection-test/secrets/hush-app'\r\nAssignment: (not found)\r\nVault: hush-purge-protection-test;location=westeurope"
+                ),
+            'you may not purge secrets in Azure Key Vault example-vault-1 without the role "Key Vault Secrets Officer".',
+        ],
     ])("after the soft delete, doesn't take %s for purge protection and says why the purge failed", async (_, error, reason) => {
         fakeKeyVault.seed("hush-app", "{}");
         fakeKeyVault.failOn("purgeDeletedSecret", error);
@@ -359,6 +377,29 @@ describe("AC-F04-7: deleting (BR-08)", () => {
         });
         expect(stripAnsi(result.purgeRefusedReason!)).toBe(reason);
         expect(result.deletionDate).toBeInstanceOf(Date);
+    });
+
+    it.each([
+        ['Operation "purge" is not allowed because purge protection is enabled for this vault.'],
+        ["Purge protection is enabled for this vault."],
+    ])("knows purge protection by the text %j", async (text) => {
+        fakeKeyVault.seed("hush-app", "{}");
+        fakeKeyVault.failOn("purgeDeletedSecret", () => restError(403, "Forbidden", text));
+
+        const result = await backend().delete("hush-app", { force: true });
+
+        expect(result).toEqual({ purgeRefused: true, deletionDate: fakeKeyVault.deletedSecret("hush-app")?.scheduledPurgeDate });
+    });
+
+    it("AC-F04-15: reports a missing entry as not found if purge protection refuses the purge before Azure looks for it", async () => {
+        // A typo in the key: nothing is active and nothing soft-deleted.
+        fakeKeyVault.failOn("purgeDeletedSecret", () => restError(403, "Forbidden", 'Operation "purge" is not enabled for this vault.'));
+
+        expect(await failure(backend().delete("hush-missing", { force: true }))).toEqual({
+            kind: "notFound",
+            message: "Secret hush-missing could not be deleted because Azure Key Vault example-vault-1 has no such secret.",
+        });
+        expect(methods()).toEqual(["beginDeleteSecret", "purgeDeletedSecret", "getDeletedSecret"]);
     });
 
     it("throws a purge failure for an entry soft-deleted before, as nothing was deleted", async () => {
@@ -401,6 +442,33 @@ describe("AC-F04-7: deleting (BR-08)", () => {
 
             expect(await waiting().delete("hush-app", { force: true })).toEqual({ purgePending: true });
             expect(checks()).toBe(3);
+        });
+
+        it.each([
+            ["a missing role", () => restError(403, "Forbidden", "Caller is not authorized to perform action on resource.")],
+            ["a lost sign-in", () => credentialError("CredentialUnavailableError")],
+            ["a 401", () => restError(401, "Unauthorized", "AKV10000: Request is missing a Bearer or PoP token.")],
+        ])("stops waiting at %s and reports purgePending, as the purge went through", async (_, error) => {
+            fakeKeyVault.seed("hush-app", "{}");
+            fakeKeyVault.failOn("getDeletedSecret", error);
+
+            expect(await waiting().delete("hush-app", { force: true })).toEqual({ purgePending: true });
+            expect(checks()).toBe(1);
+        });
+
+        it("doesn't sleep after the last check", async () => {
+            fakeKeyVault.seed("hush-app", "{}");
+            fakeKeyVault.purgeLag = Infinity;
+            const timeout = vi.spyOn(globalThis, "setTimeout");
+            try {
+                const azure = new AzureBackend({ vaultUrl: VAULT_URL, purgeWait: { attempts: 3, delayMs: 7 } });
+
+                expect(await azure.delete("hush-app", { force: true })).toEqual({ purgePending: true });
+                expect(checks()).toBe(3);
+                expect(timeout.mock.calls.filter(([, ms]) => ms === 7)).toHaveLength(2);
+            } finally {
+                timeout.mockRestore();
+            }
         });
     });
 
@@ -456,6 +524,33 @@ describe("error kinds and messages", () => {
         expect(result.message).not.toContain("192.0.2.10");
     });
 
+    it.each([
+        ["read", "The vault accepts no requests from the public network, so Hush! could not read the secret hush-app in Azure Key Vault example-vault-1.\n   Connect through the network the vault allows (VPN or private link), or ask its operators."],
+        ["write", "The vault accepts no requests from the public network, so Hush! could not write the secret hush-app in Azure Key Vault example-vault-1.\n   Connect through the network the vault allows (VPN or private link), or ask its operators."],
+        ["list", "The vault accepts no requests from the public network, so Hush! could not list the secrets in Azure Key Vault example-vault-1.\n   Connect through the network the vault allows (VPN or private link), or ask its operators."],
+        ["delete", "The vault accepts no requests from the public network, so Hush! could not delete the secret hush-app in Azure Key Vault example-vault-1.\n   Connect through the network the vault allows (VPN or private link), or ask its operators."],
+    ])("disabled public network access on %s is no missing role and doesn't quote Azure", async (operation, message) => {
+        fakeKeyVault.seed("hush-app", "{}");
+        fakeKeyVault.failOn("*", () => publicAccessDisabledError("Caller: ipaddress=192.0.2.10"));
+        const call = operations.find(([name]) => name === operation)![1];
+
+        const result = await failure(call(backend()));
+        expect(result).toEqual({ kind: "other", message });
+        expect(result.message).not.toContain("192.0.2.10");
+    });
+
+    it.each([
+        ["the inner code ForbiddenByConnection", () => keyVaultError(403, "Forbidden", "Some reworded text.", "ForbiddenByConnection")],
+        ["the code ForbiddenByConnection", () => restError(403, "ForbiddenByConnection", "Some reworded text.")],
+        ["its text", () => restError(403, "Forbidden", "Public network access is disabled and request is not from a trusted service nor via an approved private link.")],
+    ])("recognises disabled public network access by %s", async (_, error) => {
+        fakeKeyVault.failOn("*", error);
+
+        const { kind, message } = await failure(backend().listNames("hush-"));
+        expect(kind).toBe("other");
+        expect(message).toContain("The vault accepts no requests from the public network");
+    });
+
     it("recognises a firewall block by its text if the inner code is missing", async () => {
         fakeKeyVault.failOn("*", () => restError(403, "Forbidden", "Client address is not authorized and caller is not a trusted service."));
 
@@ -507,7 +602,6 @@ describe("error kinds and messages", () => {
         ["CredentialUnavailableError", () => credentialError("CredentialUnavailableError")],
         ["AuthenticationRequiredError", () => credentialError("AuthenticationRequiredError")],
         ["AggregateAuthenticationError", () => credentialError("AggregateAuthenticationError")],
-        ["AuthenticationError", () => credentialError("AuthenticationError")],
     ])("AC-F04-9: %s means not signed in, with az login and the tenant", async (_, error) => {
         fakeKeyVault.failOn("*", error);
 
@@ -521,6 +615,89 @@ describe("error kinds and messages", () => {
                 message: `You are not signed in to Azure. Run az login --tenant ${TENANT} and try again.`,
             });
         }
+    });
+
+    describe("a sign-in Azure refused", () => {
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        const refused = "Azure refused the sign-in for Azure Key Vault example-vault-1.";
+
+        it.each([
+            ["an AuthenticationError", () => refusedSignInError()],
+            [
+                "an AggregateAuthenticationError holding one",
+                () => Object.assign(credentialError("AggregateAuthenticationError"), { errors: [refusedSignInError()] }),
+            ],
+        ])("with the AZURE_* variables set: %s names the variables, not az login", async (_, error) => {
+            vi.stubEnv("AZURE_CLIENT_ID", "00000000-aaaa-bbbb-cccc-000000000000");
+            fakeKeyVault.failOn("*", error);
+
+            for (const [, call] of operations) {
+                expect(await failure(call(backend(TENANT)))).toEqual({
+                    kind: "notSignedIn",
+                    message:
+                        `${refused}\n` +
+                        "   Hush! signs in with the AZURE_* variables: check AZURE_TENANT_ID, AZURE_CLIENT_ID and AZURE_CLIENT_SECRET (the client secret may have expired, for example).",
+                });
+            }
+        });
+
+        it("without the AZURE_* variables names the identity Hush! signs in with", async () => {
+            vi.stubEnv("AZURE_CLIENT_ID", "");
+            fakeKeyVault.failOn("*", () => refusedSignInError());
+
+            expect(await failure(backend().read("hush-app"))).toEqual({
+                kind: "notSignedIn",
+                message: `${refused}\n   Check the identity Hush! signs in with (e.g. a managed identity), or ask the vault's operators.`,
+            });
+        });
+
+        it("for another tenant than the tenantId of the project setting, says to take the vault's tenant", async () => {
+            vi.stubEnv("AZURE_CLIENT_ID", "");
+            fakeKeyVault.failOn("*", () => otherTenantError("99999999-8888-7777-6666-555555555555"));
+
+            for (const [, call] of operations) {
+                const { kind, message } = await failure(call(backend(TENANT)));
+                expect(kind).toBe("notSignedIn");
+                expect(message).toBe(
+                    `${refused}\n` +
+                        "   The sign-in is for another tenant than the vault's: set tenantId in hush.config.json to the vault's tenant.\n" +
+                        "   The Azure portal shows it on the vault, or run az keyvault show --name example-vault-1 --query properties.tenantId."
+                );
+                expect(message).not.toContain("az login");
+                expect(message).not.toContain("99999999-8888-7777-6666-555555555555");
+            }
+        });
+
+        it("for another tenant than AZURE_TENANT_ID, says to set that to the vault's tenant", async () => {
+            vi.stubEnv("AZURE_CLIENT_ID", "00000000-aaaa-bbbb-cccc-000000000000");
+            // EnvironmentCredential wraps the tenant refusal into an AuthenticationError.
+            fakeKeyVault.failOn("*", () =>
+                refusedSignInError(
+                    "The current credential is not configured to acquire tokens for tenant 99999999-8888-7777-6666-555555555555."
+                )
+            );
+
+            expect(await failure(backend(TENANT).read("hush-app"))).toEqual({
+                kind: "notSignedIn",
+                message:
+                    `${refused}\n` +
+                    "   The sign-in is for another tenant than the vault's: set AZURE_TENANT_ID to the vault's tenant.\n" +
+                    "   The Azure portal shows it on the vault, or run az keyvault show --name example-vault-1 --query properties.tenantId.",
+            });
+        });
+
+        it("keeps the one-line az login hint when nobody is signed in, even with the AZURE_* variables set", async () => {
+            vi.stubEnv("AZURE_CLIENT_ID", "00000000-aaaa-bbbb-cccc-000000000000");
+            fakeKeyVault.failOn("*", () => credentialError("CredentialUnavailableError"));
+
+            expect(await failure(backend(TENANT).read("hush-app"))).toEqual({
+                kind: "notSignedIn",
+                message: `You are not signed in to Azure. Run az login --tenant ${TENANT} and try again.`,
+            });
+        });
     });
 
     it.each([
@@ -575,6 +752,9 @@ describe("error kinds and messages", () => {
             ["a code with spaces", () => restError(500, `code ${marker}`, `failed ${marker}`)],
             ["a firewall block", () => firewallError(`Client address: ${marker}`)],
             ["a disabled secret", () => restError(403, "Forbidden", `Operation get is not allowed on a disabled secret. ${marker}`)],
+            ["disabled public network access", () => publicAccessDisabledError(`Caller: ${marker}`)],
+            ["a refused sign-in", () => refusedSignInError(`AADSTS7000222: ${marker}`)],
+            ["a sign-in for another tenant", () => otherTenantError(marker)],
         ] as const;
 
         it.each(errors)("%s", async (_, error) => {

@@ -359,7 +359,7 @@ describe("AC-F04-19: the type azure-key-vault", () => {
         (tenantId) => {
             const error = errorOf(() => parse({ vaultUrl, tenantId }));
             expect(error).toBe(
-                "hush.config.json, field backends.azure.tenantId: must be a tenant ID, a GUID. az account show --query tenantId shows it."
+                "hush.config.json, field backends.azure.tenantId: must be the tenant ID of the vault, a GUID. az keyvault show --name example-vault-1 --query properties.tenantId shows it."
             );
         }
     );
@@ -369,7 +369,7 @@ describe("AC-F04-19: the type azure-key-vault", () => {
         (tenantId) => {
             const error = errorOf(() => parse({ vaultUrl, tenantId }));
             expect(error).toBe(
-                "hush.config.json, field backends.azure.tenantId: must be the tenant ID, a GUID, not a domain. az account show --query tenantId shows the tenant ID."
+                "hush.config.json, field backends.azure.tenantId: must be the tenant ID of the vault, a GUID, not a domain. az keyvault show --name example-vault-1 --query properties.tenantId shows it."
             );
         }
     );

@@ -311,7 +311,8 @@ class AzureBackend implements SecretBackend {
 
   /**
    * Purges a soft-deleted entry and waits until its name is free again.
-   * `notFound` is the error to throw if there is nothing to purge.
+   * `notFound` is the error to throw if there is nothing to purge, also if
+   * purge protection refuses the purge before Azure looks for the entry.
    */
   private async purge(
     client: SecretClient,
@@ -325,9 +326,7 @@ class AzureBackend implements SecretBackend {
       if (isPurgeProtected(error)) {
         const date =
           deletionDate ??
-          (await this.deletedSecret(client, name).then(
-            (deleted) => deleted && purgeDateOf(deleted)
-          ));
+          (await this.purgeDateOfDeleted(client, name, notFound));
         return date
           ? { deletionDate: date, purgeRefused: true }
           : { purgeRefused: true };
@@ -342,25 +341,55 @@ class AzureBackend implements SecretBackend {
   }
 
   /**
+   * The purge date of the soft-deleted entry, for a purge that purge
+   * protection refused. If the entry is not found and `notFound` is given
+   * (nothing was deleted, e.g. a typo in the key), throws `notFound`:
+   * there is nothing that waits for its purge.
+   */
+  private async purgeDateOfDeleted(
+    client: SecretClient,
+    name: string,
+    notFound?: unknown
+  ): Promise<Date | undefined> {
+    try {
+      return purgeDateOf(await client.getDeletedSecret(name));
+    } catch (error) {
+      if (notFound !== undefined && kindOf(error) === "notFound") {
+        throw notFound;
+      }
+      // E.g. a role that may not see deleted entries: no date then.
+      return undefined;
+    }
+  }
+
+  /**
    * Key Vault purges in the background; the name is free once the deleted
    * entry is gone. Waits for that, for a while, so a push right after
-   * `delete --force` works (AC-F04-7). Only "not found" means gone; on
-   * other errors it keeps checking. False if the wait timed out.
+   * `delete --force` works (AC-F04-7). Only "not found" means gone; it
+   * stops at a missing role or sign-in, which waiting doesn't change, and
+   * keeps checking on other errors. False if it couldn't tell or the wait
+   * timed out.
    */
   private async waitUntilPurged(
     client: SecretClient,
     name: string
   ): Promise<boolean> {
     const { attempts, delayMs } = this.purgeWait;
-    for (let attempt = 0; attempt < attempts; attempt++) {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
         await client.getDeletedSecret(name);
       } catch (error) {
-        if (kindOf(error) === "notFound") {
+        const kind = kindOf(error);
+        if (kind === "notFound") {
           return true;
         }
+        if (kind === "accessDenied" || kind === "notSignedIn") {
+          return false;
+        }
       }
-      await sleep(delayMs);
+      if (attempt < attempts) {
+        await sleep(delayMs);
+      }
     }
     return false;
   }

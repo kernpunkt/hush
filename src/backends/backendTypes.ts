@@ -2,7 +2,12 @@ import SecretBackend from "./SecretBackend.js";
 import AwsBackend from "./aws/AwsBackend.js";
 import { isAwsRegion } from "./aws/awsRegion.js";
 import AzureBackend from "./azure/AzureBackend.js";
-import { isDomain, isTenantId, isVaultUrl } from "./azure/vaultSettings.js";
+import {
+  isDomain,
+  isTenantId,
+  isVaultUrl,
+  vaultNameOf,
+} from "./azure/vaultSettings.js";
 
 /** The settings of one backend in the project setting, by type. */
 export type AwsBackendSettings = {
@@ -77,11 +82,16 @@ export const BACKEND_TYPES: Record<BackendType, BackendTypeDefinition> = {
       if (tenantId === undefined || isTenantId(tenantId)) {
         return undefined;
       }
+      // The vault's tenant, not the one of the sign-in: for a guest they
+      // differ.
+      const lookup = `az keyvault show --name ${vaultNameOf(
+        vaultUrl
+      )} --query properties.tenantId`;
       return {
         field: "tenantId",
         problem: isDomain(tenantId)
-          ? "must be the tenant ID, a GUID, not a domain. az account show --query tenantId shows the tenant ID."
-          : "must be a tenant ID, a GUID. az account show --query tenantId shows it.",
+          ? `must be the tenant ID of the vault, a GUID, not a domain. ${lookup} shows it.`
+          : `must be the tenant ID of the vault, a GUID. ${lookup} shows it.`,
       };
     },
     // The vault name, lowercase: two spellings of one vault are one store.

@@ -60,6 +60,46 @@ export const credentialError = (
     message = "DefaultAzureCredential failed to retrieve a token from the included credentials."
 ): Error => Object.assign(new Error(message), { name });
 
+/**
+ * A sign-in set up for another tenant than the vault's, as
+ * DefaultAzureCredential reports it: every credential unavailable, one of
+ * them with @azure/identity's text on the tenant.
+ */
+export const otherTenantError = (tenant = "99999999-8888-7777-6666-555555555555"): Error => {
+    const inner = credentialError(
+        "CredentialUnavailableError",
+        `The current credential is not configured to acquire tokens for tenant ${tenant}. To enable acquiring tokens for this tenant add it to the AdditionallyAllowedTenants on the credential options, or add "*" to AdditionallyAllowedTenants to allow acquiring tokens for any tenant.`
+    );
+    return Object.assign(
+        credentialError("AggregateAuthenticationError", `ChainedTokenCredential authentication failed.\n${inner}`),
+        { errors: [inner] }
+    );
+};
+
+/**
+ * The AZURE_* variables refused, as EnvironmentCredential reports it: an
+ * AuthenticationError (HTTP 400) with the text of the sign-in service.
+ */
+export const refusedSignInError = (
+    detail = "AADSTS7000222: The provided client secret keys for app '00000000-aaaa-bbbb-cccc-000000000000' are expired."
+): Error =>
+    Object.assign(
+        credentialError(
+            "AuthenticationError",
+            `EnvironmentCredential authentication failed. To troubleshoot, visit https://aka.ms/azsdk/js/identity/environmentcredential/troubleshoot. Status code: 400\nMore details:\n${detail},`
+        ),
+        { statusCode: 400, errorResponse: { error: "EnvironmentCredential authentication failed.", errorDescription: detail } }
+    );
+
+/** The vault takes no requests from the public network (403 ForbiddenByConnection). */
+export const publicAccessDisabledError = (detail = "Vault: example-vault-1;location=westeurope"): Error =>
+    keyVaultError(
+        403,
+        "Forbidden",
+        `Public network access is disabled and request is not from a trusted service nor via an approved private link.\r\n${detail}`,
+        "ForbiddenByConnection"
+    );
+
 const secretNotFound = (name: string) =>
     restError(
         404,

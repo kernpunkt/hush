@@ -24,6 +24,7 @@ export const WRITER_ROLE = "Key Vault Secrets Officer";
 /**
  * Errors of @azure/identity that mean nobody is signed in, or the sign-in
  * didn't work. Matched by name, so the package needn't be loaded for it.
+ * signInProblemOf tells the two apart.
  */
 const NOT_SIGNED_IN = new Set([
   "CredentialUnavailableError",
@@ -92,6 +93,21 @@ export function isFirewallBlocked(error: unknown): boolean {
 }
 
 /**
+ * The vault takes no requests from the public network (public network
+ * access is disabled, only a private link gets through): 403 with the
+ * (inner) code ForbiddenByConnection or a text like "Public network access
+ * is disabled and request is not from a trusted service nor via an approved
+ * private link".
+ */
+export function isPublicAccessDisabled(error: unknown): boolean {
+  return (
+    statusOf(error) === 403 &&
+    (hasCode(error, "ForbiddenByConnection") ||
+      /public network access is disabled/i.test(messageOf(error)))
+  );
+}
+
+/**
  * The secret is disabled in the vault: 403 with the (inner) code
  * SecretDisabled and a text like "Operation get is not allowed on a
  * disabled secret".
@@ -119,10 +135,14 @@ export function isDeletedButRecoverable(error: unknown): boolean {
 
 /**
  * Purging refused because purge protection is on. Azure answers 403 or 409
- * with a text like 'Operation "purge" is not enabled for this vault'. A
- * missing role is a 403 too, whose text names the purge action
- * (".../secrets/purge/action"), so the text must say the operation is not
- * enabled or allowed, or name purge protection.
+ * with a text like 'Operation "purge" is not enabled for this vault' or
+ * '... because purge protection is enabled for this vault'. A missing role
+ * is a 403 too, whose text names the purge action
+ * (".../secrets/purge/action") and quotes the resource path, so the text
+ * must say the operation is not enabled or allowed, or that purge
+ * protection is enabled. Words apart by spaces, as in Azure's sentences: a
+ * name in the resource path (e.g. a vault "hush-purge-protection-test")
+ * has no spaces, so it can't match.
  */
 export function isPurgeProtected(error: unknown): boolean {
   const status = statusOf(error);
@@ -133,7 +153,7 @@ export function isPurgeProtected(error: unknown): boolean {
   return (
     /operation\s+["']?purge["']?\s+is\s+not\s+(enabled|allowed)/i.test(
       message
-    ) || /purge[\s-]?protection/i.test(message)
+    ) || /purge\s+protection\s+is\s+(enabled|on)\b/i.test(message)
   );
 }
 
@@ -142,8 +162,12 @@ export function kindOf(error: unknown): BackendErrorKind {
   if (typeof name === "string" && NOT_SIGNED_IN.has(name)) {
     return "notSignedIn";
   }
-  // Neither is a missing role, and in list neither is just "No access".
-  if (isFirewallBlocked(error) || isSecretDisabled(error)) {
+  // None is a missing role, and in list none is just "No access".
+  if (
+    isFirewallBlocked(error) ||
+    isPublicAccessDisabled(error) ||
+    isSecretDisabled(error)
+  ) {
     return "other";
   }
   switch (statusOf(error)) {
@@ -271,6 +295,19 @@ function firewallMessage(context: AzureErrorContext): string {
   );
 }
 
+/** What to do if the vault takes no requests from the public network. */
+const PUBLIC_HINT =
+  "through the network the vault allows (VPN or private link), or ask its operators";
+
+function publicAccessMessage(context: AzureErrorContext): string {
+  return withHints(
+    `The vault accepts no requests from the public network, so Hush! could not ${whatText(
+      context
+    )} ${vaultText(context)}.`,
+    `Connect ${PUBLIC_HINT}.`
+  );
+}
+
 function disabledMessage(context: AzureErrorContext): string {
   return withHints(
     `The secret ${entryText(context)} is disabled in ${vaultText(context)}.`,
@@ -297,12 +334,103 @@ export function purgeFailureReason(
       context
     )} ${FIREWALL_BLOCKS}; ask its operators to allow it.`;
   }
+  if (isPublicAccessDisabled(error)) {
+    return `public network access to ${vaultText(
+      context
+    )} is disabled; connect ${PUBLIC_HINT}.`;
+  }
   if (kindOf(error) === "accessDenied") {
     return `you may not purge secrets in ${vaultText(
       context
     )} without the role ${role(WRITER_ROLE)}.`;
   }
   return `purging it in ${vaultText(context)} failed (${details(error)}).`;
+}
+
+/**
+ * The errors behind a credential error: itself, the errors an
+ * AggregateAuthenticationError collects, and their causes.
+ */
+function credentialChain(error: unknown, depth = 0): unknown[] {
+  if (depth > 3 || typeof error !== "object" || error === null) {
+    return [];
+  }
+  const errors = field(error, "errors");
+  return [
+    error,
+    ...[
+      ...(Array.isArray(errors) ? errors : []),
+      field(error, "cause"),
+    ].flatMap((inner) => credentialChain(inner, depth + 1)),
+  ];
+}
+
+/**
+ * @azure/identity's text when a sign-in set up for one tenant is asked for
+ * a token of another: the vault's tenant isn't the `tenantId` of the
+ * project setting (Azure CLI and the other developer sign-ins) or
+ * AZURE_TENANT_ID (a service principal). Only matched, never shown.
+ */
+const OTHER_TENANT = /not configured to acquire tokens for tenant/i;
+
+/**
+ * Why a sign-in failed: nobody is signed in, Azure refused the sign-in
+ * (an AuthenticationError, e.g. an expired client secret), or it is a
+ * sign-in for another tenant than the vault's.
+ */
+export type SignInProblem = "notSignedIn" | "refused" | "otherTenant";
+
+/** An answer of the sign-in service, or the refused AZURE_* variables. */
+const isRefusal = (error: unknown): boolean =>
+  field(error, "name") === "AuthenticationError";
+
+export function signInProblemOf(error: unknown): SignInProblem {
+  const chain = credentialChain(error);
+  if (chain.some((inner) => OTHER_TENANT.test(messageOf(inner)))) {
+    return "otherTenant";
+  }
+  return chain.some(isRefusal) ? "refused" : "notSignedIn";
+}
+
+/** Whether the AZURE_* variables of a technical access are set. */
+const usesEnvironment = (): boolean => Boolean(process.env.AZURE_CLIENT_ID);
+
+/**
+ * A sign-in Azure refused: `az login` can't help, so the hints name what
+ * to check instead. Both the developer sign-ins (with `tenantId`) and the
+ * AZURE_* variables (with AZURE_TENANT_ID) can be set up for another
+ * tenant; the latter wraps the refusal into an AuthenticationError.
+ */
+function refusedSignInMessage(
+  error: unknown,
+  problem: Exclude<SignInProblem, "notSignedIn">,
+  context: AzureErrorContext
+): string {
+  const headline = `Azure refused the sign-in for ${vaultText(context)}.`;
+  if (problem === "otherTenant") {
+    const byVariables = credentialChain(error).some(isRefusal);
+    const setting =
+      context.tenantId !== undefined && !byVariables
+        ? `${chalk.bold("tenantId")} in ${chalk.bold("hush.config.json")}`
+        : chalk.bold("AZURE_TENANT_ID");
+    return withHints(
+      headline,
+      `The sign-in is for another tenant than the vault's: set ${setting} to the vault's tenant.`,
+      `The Azure portal shows it on the vault, or run ${chalk.bold(
+        `az keyvault show --name ${context.vault} --query properties.tenantId`
+      )}.`
+    );
+  }
+  return withHints(
+    headline,
+    usesEnvironment()
+      ? `Hush! signs in with the AZURE_* variables: check ${chalk.bold(
+          "AZURE_TENANT_ID"
+        )}, ${chalk.bold("AZURE_CLIENT_ID")} and ${chalk.bold(
+          "AZURE_CLIENT_SECRET"
+        )} (the client secret may have expired, for example).`
+      : "Check the identity Hush! signs in with (e.g. a managed identity), or ask the vault's operators."
+  );
 }
 
 /** The sign-in hint: one line naming `az login`, with the tenant if set. */
@@ -360,6 +488,11 @@ export default function toBackendError(
       cause: error,
     });
   }
+  if (isPublicAccessDisabled(error)) {
+    return new BackendError("other", publicAccessMessage(context), {
+      cause: error,
+    });
+  }
   if (isSecretDisabled(error) && context.name !== undefined) {
     return new BackendError("other", disabledMessage(context), {
       cause: error,
@@ -367,10 +500,14 @@ export default function toBackendError(
   }
   const kind = kindOf(error);
   switch (kind) {
-    case "notSignedIn":
-      return new BackendError(kind, notSignedInMessage(context.tenantId), {
-        cause: error,
-      });
+    case "notSignedIn": {
+      const problem = signInProblemOf(error);
+      const message =
+        problem === "notSignedIn"
+          ? notSignedInMessage(context.tenantId)
+          : refusedSignInMessage(error, problem, context);
+      return new BackendError(kind, message, { cause: error });
+    }
     case "accessDenied":
       return new BackendError(kind, accessDeniedMessage(context), {
         cause: error,

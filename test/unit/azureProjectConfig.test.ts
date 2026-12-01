@@ -528,7 +528,7 @@ describe("AC-F04-12 and AC-F04-14: signing in", () => {
         const run = await runHush(["pull", "app", ".env.pulled"]);
 
         expect(run.exitCode).toBe(1);
-        expect(run.output).toContain("az account show --query tenantId");
+        expect(run.output).toContain("az keyvault show --name example-vault-1 --query properties.tenantId");
         expect(run.output).not.toContain("example-tenant.onmicrosoft.com");
         expect(fakeKeyVault.credentials).toEqual([]);
     });

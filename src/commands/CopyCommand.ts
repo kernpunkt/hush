@@ -208,6 +208,34 @@ class CopyCommand {
       : `already in ${this.toName()} with version ${version(existing)}`;
   }
 
+  /**
+   * The warning when --force writes a lower version over a higher one: a
+   * folder that pulled the higher version passes push's version check
+   * against the lower one, so it would write over this copy. Empty if the
+   * version stays or goes up.
+   */
+  private versionDownLines(
+    existing: number | null | undefined,
+    sourceVersion: number,
+    dryRun = false
+  ): string[] {
+    if (typeof existing !== "number" || existing <= sourceVersion) {
+      return [];
+    }
+    return [
+      warning(
+        `The version in ${this.toName()} ${
+          dryRun ? "would go" : "went"
+        } down from ${version(existing)} to ${version(sourceVersion)}.`
+      ),
+      chalk.yellow(
+        `A folder that pulled the higher version must ${chalk.bold(
+          "pull"
+        )} again before it pushes, or its push writes over this copy without a warning.`
+      ),
+    ];
+  }
+
   private async copyKey(key: string): Promise<Outcome> {
     const name = `hush-${key}`;
     const fromName = chalk.bold(printable(this.from.name));
@@ -255,23 +283,8 @@ class CopyCommand {
 
     const lines = [
       `${copied()} to ${this.toName()} (version ${version(source.version)}).`,
+      ...this.versionDownLines(existing, source.version),
     ];
-    if (typeof existing === "number" && existing > source.version) {
-      // A folder that pulled the higher version passes push's version
-      // check against the lower one, so it would write over this copy.
-      lines.push(
-        warning(
-          `The version in ${this.toName()} went down from ${version(
-            existing
-          )} to ${version(source.version)}.`
-        ),
-        chalk.yellow(
-          `A folder that pulled the higher version must ${chalk.bold(
-            "pull"
-          )} again before it pushes, or its push writes over this copy without a warning.`
-        )
-      );
-    }
     let carried: boolean;
     try {
       carried = this.carryLocalVersion(name);
@@ -315,7 +328,9 @@ class CopyCommand {
 
   /**
    * The dry run: the size, whether the name is allowed in the target,
-   * whether the entry is there already, and whether it fits. Writes nothing.
+   * whether the entry is there already (then with the source's version, and
+   * with --force the warning the copy would give), and whether it fits.
+   * Writes nothing.
    */
   private async checkKey(key: string): Promise<Outcome> {
     const name = `hush-${key}`;
@@ -341,6 +356,8 @@ class CopyCommand {
       ),
     ];
     const problems: string[] = [];
+    // Shown below the problems; they don't make the key not fit.
+    const notes: string[] = [];
 
     let nameAllowed = true;
     try {
@@ -366,8 +383,17 @@ class CopyCommand {
         if (existing === undefined) {
           facts.push(`not in ${this.toName()} yet`);
         } else {
-          facts.push(chalk.yellow(this.existsText(existing)));
-          if (!this.input.force) {
+          facts.push(
+            chalk.yellow(this.existsText(existing)),
+            `${chalk.bold(printable(this.from.name))} has version ${version(
+              source.version
+            )}`
+          );
+          if (this.input.force) {
+            notes.push(
+              ...this.versionDownLines(existing, source.version, true)
+            );
+          } else {
             problems.push(`Use ${chalk.bold("--force")} to write over it.`);
           }
         }
@@ -384,6 +410,7 @@ class CopyCommand {
       lines: [
         `${ok ? fits() : doesntFit()}: ${facts.join(", ")}.`,
         ...problems,
+        ...notes,
       ],
     };
   }

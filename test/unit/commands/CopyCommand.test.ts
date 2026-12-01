@@ -443,7 +443,7 @@ describe("AC-F05-4: the dry run writes nothing and says what fits", () => {
         expect(result.output).toContain("The name hush-bad_name can't be used in the test store.");
 
         expect(lineOf(result.output, "there")).toMatch(
-            /^✖ there: doesn't fit: [\d,]+ bytes, name allowed, already in vault with version 6\.$/
+            /^✖ there: doesn't fit: [\d,]+ bytes, name allowed, already in vault with version 6, aws has version 2\.$/
         );
         expect(result.output).toContain("Use --force to write over it.");
     });
@@ -469,7 +469,46 @@ describe("AC-F05-4: the dry run writes nothing and says what fits", () => {
         expect(result.hasErrors).toBe(false);
         expect(writes(target)).toEqual([]);
         expect(stored(target, "hush-there")).toBe(payload(6));
-        expect(lineOf(result.output, "there")).toMatch(/already in vault with version 6\.$/);
+        expect(lineOf(result.output, "there")).toMatch(/already in vault with version 6, aws has version 2\.$/);
+    });
+
+    it("with --force warns, as the copy would, that the version in the target would go down", async () => {
+        source.seed("hush-there", payload(2));
+        target.seed("hush-there", payload(6));
+
+        const result = await copy(["there"], { dryRun: true, force: true });
+
+        const bytes = Buffer.byteLength(payload(2), "utf8").toLocaleString("en-US");
+        expect(result.hasErrors).toBe(false);
+        expect(writes(target)).toEqual([]);
+        expect(result.output).toBe(
+            `✔ there: fits: ${bytes} bytes, name allowed, already in vault with version 6, aws has version 2.\n` +
+                "   ⚠️  The version in vault would go down from 6 to 2.\n" +
+                "   A folder that pulled the higher version must pull again before it pushes, or its push writes over this copy without a warning."
+        );
+    });
+
+    it("doesn't warn about the version when it stays or goes up, or without --force", async () => {
+        source.seed("hush-same", payload(5));
+        target.seed("hush-same", payload(5));
+        source.seed("hush-up", payload(6));
+        target.seed("hush-up", payload(3));
+
+        const forced = await copy(["same", "up"], { dryRun: true, force: true });
+
+        expect(forced.hasErrors).toBe(false);
+        expect(forced.output).not.toContain("go down");
+        expect(lineOf(forced.output, "same")).toMatch(/already in vault with version 5, aws has version 5\.$/);
+        expect(lineOf(forced.output, "up")).toMatch(/already in vault with version 3, aws has version 6\.$/);
+
+        source.seed("hush-down", payload(2));
+        target.seed("hush-down", payload(9));
+
+        const unforced = await copy(["down"], { dryRun: true });
+
+        expect(unforced.hasErrors).toBe(true);
+        expect(unforced.output).not.toContain("go down");
+        expect(unforced.output).toContain("Use --force to write over it.");
     });
 
     it("an unreadable source doesn't fit", async () => {
