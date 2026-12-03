@@ -21,8 +21,11 @@
 - [grant](https://hush.kernpunkt.de/commands/grant.md): Not illustrated in a gif to not expose secret information.
 - [revoke](https://hush.kernpunkt.de/commands/revoke.md): Not illustrated in a gif to not expose secret information.
 - [delete](https://hush.kernpunkt.de/commands/delete.md): To delete a secret, use the delete command:
+- [copy](https://hush.kernpunkt.de/commands/copy.md): To copy secrets from one backend of your project setting to another, use the copy command:
 
 ## Backends
 
-- [Project setting: hush.config.json](https://hush.kernpunkt.de/backends/project-setting.md): A backend is the service where Hush! keeps your secrets. With a hush.config.json file, a project decides which backend holds which key. Every command reads it: push, pull, cat, grant, revoke and delete use the backend of the key you give them, and list shows all backends of the project.
+- [Project setting: hush.config.json](https://hush.kernpunkt.de/backends/project-setting.md): A backend is the service where Hush! keeps your secrets. With a hush.config.json file, a project decides which backend holds which key. Every command reads
+- [Azure Key Vault](https://hush.kernpunkt.de/backends/azure-key-vault.md): Hush! can keep secrets in an Azure Key Vault, Microsoft's service for credentials. Every command works with it as with the AWS Secrets Manager, except grant and revoke: in a Key Vault, its operators give access through Azure roles.
+- [Moving secrets to another backend](https://hush.kernpunkt.de/backends/moving-secrets.md): hush copy copies secrets from one backend of your project to another, for example from the AWS Secrets Manager into an Azure Key Vault. It writes every secret unchanged, with its message, date and version, and only reads the source: nothing is deleted, so you can move at your own pace and go back.
 - [Adding a backend](https://hush.kernpunkt.de/backends/adding-a-backend.md): This page is for contributors who want Hush! to store secrets in another service. A new backend takes three steps: implement the backend interface, register the type so projects can choose it in hush.config.json, and pass the shared backend tests.

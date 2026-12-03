@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.849625392008">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.849625405306">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -37,11 +37,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../resources/css/retype.css?v=4.6.0.849625392008" rel="stylesheet">
+    <link href="../../resources/css/retype.css?v=4.6.0.849625405306" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.849625392008" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.849625405306" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.849625392008" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.849625405306" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -178,7 +178,7 @@
 </doc-tab>
 </doc-tabs>
 <h2 id="choosing-a-backend">Choosing a backend</h2>
-<p>Hush! keeps your secrets in a <strong>backend</strong>. <strong>Without a project setting, Hush! uses the AWS Secrets Manager in <code translate="no" v-pre>eu-central-1</code></strong>, so you can start right away. If your project needs another region, or keys spread over several backends, add a <a href="../../backends/project-setting/"><code translate="no" v-pre>hush.config.json</code></a>.</p>
+<p>Hush! keeps your secrets in a <strong>backend</strong>: the <strong>AWS Secrets Manager</strong> or an <strong>Azure Key Vault</strong>. <strong>Without a project setting, Hush! uses the AWS Secrets Manager in <code translate="no" v-pre>eu-central-1</code></strong>, so you can start right away. If your project needs another region, an Azure Key Vault, or keys spread over several backends, add a <a href="../../backends/project-setting/"><code translate="no" v-pre>hush.config.json</code></a>.</p>
 <div class="flex mb-6">
     <div class="shrink-0 w-1.5 rounded-tl-lg rounded-bl-lg bg-callout-primary"></div>
     <div class="flex w-full py-4 border border-l-0 rounded-tr-lg rounded-br-lg doc-callout bg-callout-base-bg border-callout-base-border" role="alert">
@@ -197,6 +197,8 @@
     </div>
 </div>
 <p>Hush! asks for an AWS profile <strong>only for commands that use the AWS backend</strong>. Without a project setting, that&#x27;s every <a href="../../commands/">command Hush! provides</a>. Before running one, <strong>select your AWS profile</strong> by running <strong><code translate="no" v-pre>export AWS_PROFILE=your-profile-name</code></strong> in the shell. If you don&#x27;t have an AWS profile for your command line yet, <a href="https://gist.github.com/joerncodes/6d96114dbbd84f3acd70a2ddb9f056b1">create one first using this guide</a>. <code translate="no" v-pre>hush --help</code> works without one.</p>
+<h3 id="azure-key-vault">Azure Key Vault</h3>
+<p>Commands that use an <a href="../../backends/azure-key-vault/">Azure Key Vault</a> need no AWS profile. <strong>Sign in with the Azure CLI</strong> instead (<code translate="no" v-pre>az login</code>, or <code translate="no" v-pre>az login --tenant &lt;tenant-id&gt;</code> as a guest in another tenant), or set the variables of a technical access. You also need a role on the vault, which its operators assign: see <a href="../../backends/azure-key-vault/#roles-per-command">roles per command</a>.</p>
 
                 
                 <!-- Required only on API pages -->
