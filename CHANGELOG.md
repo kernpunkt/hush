@@ -1,3 +1,23 @@
+## [4.3.0](https://github.com/kernpunkt/hush/compare/v4.2.0...v4.3.0) (2026-12-03)
+
+### Features
+
+- copy entries to another backend ([662817c](https://github.com/kernpunkt/hush/commit/662817c26e512dc5f3109aaebe96f7ec0c19eb2b))
+- make Azure error messages easier to read ([2c6983f](https://github.com/kernpunkt/hush/commit/2c6983f38fad28f88859a5e0ec1c38fa63c6faff))
+- make copy output scannable ([6f0a15b](https://github.com/kernpunkt/hush/commit/6f0a15b706e7d6200ab6a0a73e979d9f9c3cd2c4))
+- store entries in Azure Key Vault ([0791a29](https://github.com/kernpunkt/hush/commit/0791a292dd03b664c32fa248e618186017f316ac))
+- warn when copy --force lowers the target's version ([409cb28](https://github.com/kernpunkt/hush/commit/409cb28aa71bac6a8ef198aa6f0bf3bd3b4b84d9))
+
+### Bug Fixes
+
+- address Dennis's review of the stage 2 PR ([6658327](https://github.com/kernpunkt/hush/commit/6658327ada2aa206801c392707d182ad93b45826))
+- address loop-review round 1 ([8d25bf5](https://github.com/kernpunkt/hush/commit/8d25bf5fe67a06b73106ace986efdae361df20f5))
+- address loop-review round 1 ([cd738a7](https://github.com/kernpunkt/hush/commit/cd738a76b5d5956d03b2e4e8bfd06810ccfc1436))
+- address loop-review round 1 of the stage 2 PR ([265731c](https://github.com/kernpunkt/hush/commit/265731c702a7b8e1acd88bf4d6889d5867667d8a))
+- address loop-review round 2 ([97562ec](https://github.com/kernpunkt/hush/commit/97562ec9696dac572fafcbd0d0cf3e4ee9068aee))
+- address loop-review round 3 ([1c75c3b](https://github.com/kernpunkt/hush/commit/1c75c3b31480aa77e4c993a6dc47b8d4ba7bdb45))
+- say that grant and revoke work with AWS backends only ([65d27f6](https://github.com/kernpunkt/hush/commit/65d27f631b44e7c60ff3d7aa91fddfc859095c94))
+
 ## [4.2.0](https://github.com/kernpunkt/hush/compare/v4.1.0...v4.2.0) (2026-11-24)
 
 ### Features
