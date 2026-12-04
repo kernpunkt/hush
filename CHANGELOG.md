@@ -1,3 +1,9 @@
+## [4.3.1](https://github.com/kernpunkt/hush/compare/v4.3.0...v4.3.1) (2026-12-04)
+
+### Bug Fixes
+
+- **deps:** bump figlet and move vulnerable dependencies to fixed versions ([419b2fa](https://github.com/kernpunkt/hush/commit/419b2fa3ffadacc15139646685a2d67d6df55bea)), closes [#61](https://github.com/kernpunkt/hush/issues/61)
+
 ## [4.3.0](https://github.com/kernpunkt/hush/compare/v4.2.0...v4.3.0) (2026-12-03)
 
 ### Features
