@@ -1,8 +1,4 @@
-import {
-  AbstractBasePrincipal,
-  PolicyDocument,
-  Statement,
-} from "@thinkinglabs/aws-iam-policy";
+import { PolicyDocument, Statement } from "@thinkinglabs/aws-iam-policy";
 
 export default function findStatementByArn(
   policy: PolicyDocument,
@@ -12,8 +8,10 @@ export default function findStatementByArn(
     return;
   }
   return policy.statements.find((statement) => {
-    return statement.principals.find((principal: AbstractBasePrincipal) => {
-      return principal.toJSON()?.AWS === iamARN;
+    return statement.principals.find((principal) => {
+      // A wildcard principal ("*") serialises to a plain string, not to { AWS: ... }.
+      const json = principal.toJSON();
+      return typeof json === "object" && json?.AWS === iamARN;
     });
   });
 }
