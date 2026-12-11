@@ -7,7 +7,9 @@ export default function removeStatementByArn(
   policy.statements.forEach((statement, index) => {
     if (
       statement.principals.find((principal) => {
-        return principal.toJSON()?.AWS === iamARN;
+        // A wildcard principal ("*") serialises to a plain string, not to { AWS: ... }.
+        const json = principal.toJSON();
+        return typeof json === "object" && json?.AWS === iamARN;
       })
     ) {
       policy.statements.splice(index, 1);

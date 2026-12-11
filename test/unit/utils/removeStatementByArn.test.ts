@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ArnPrincipal, PolicyDocument, Statement } from "@thinkinglabs/aws-iam-policy";
+import { ArnPrincipal, PolicyDocument, Statement, WildcardPrincipal } from "@thinkinglabs/aws-iam-policy";
 import removeStatementByArn from "../../../src/utils/removeStatementByArn";
 
 const alice = "arn:aws:iam::123456789876:user/alice";
@@ -35,5 +35,17 @@ describe("removeStatementByArn", () => {
         expect(policy.statements.length).toBe(2);
         policy = removeStatementByArn(policy, chad);
         expect(policy.statements.length).toBe(2);
+    });
+    it("keeps statements with a wildcard principal", () => {
+        policy.statements.unshift(new Statement({
+            effect: "Allow",
+            principals: [new WildcardPrincipal()],
+            actions: ["secretmanager:*"],
+            resources: ["*"],
+        }));
+        policy = removeStatementByArn(policy, bob);
+        expect(policy.statements.length).toBe(2);
+        expect(policy.statements[0].principals[0].toJSON()).toBe("*");
+        expect(policy.statements[1].principals[0].toJSON()?.AWS).toBe(alice);
     });
 });

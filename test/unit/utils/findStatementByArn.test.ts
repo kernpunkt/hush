@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ArnPrincipal, PolicyDocument, Statement } from "@thinkinglabs/aws-iam-policy";
+import { ArnPrincipal, PolicyDocument, Statement, WildcardPrincipal } from "@thinkinglabs/aws-iam-policy";
 import findStatementByArn from "../../../src/utils/findStatementByArn";
 
 const alice = "arn:aws:iam::123456789876:user/alice";
@@ -27,4 +27,14 @@ describe("findStatementByArn", () => {
         const policy = new PolicyDocument([aliceStatement]);
         expect(findStatementByArn(policy, bob)).toBe(undefined);
     })
+    it("skips statements with a wildcard principal", () => {
+        const wildcardStatement = new Statement({
+            effect: "Allow",
+            principals: [new WildcardPrincipal()],
+            actions: ["secretmanager:*"],
+            resources: ["*"],
+        });
+        const policy = new PolicyDocument([wildcardStatement, bobStatement]);
+        expect(findStatementByArn(policy, bob)).toBe(bobStatement);
+    });
 });
