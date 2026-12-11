@@ -1,0 +1,92 @@
+name: Renovate
+
+# Self-hosted Renovate, modelled on kernpunkt/bega-library-poc (ADR-0027 there). The Renovate engine
+# runs inside this workflow. The config lives in renovate.json; because it is committed, Renovate
+# treats the repo as onboarded and opens update PRs directly (no onboarding PR).
+#
+# AUTH: org-owned GitHub App "kt-renovate". Client ID in the RENOVATE_APP_CLIENT_ID repo variable,
+# private key in the RENOVATE_APP_PRIVATE_KEY secret (a key generated for this repo on 2026-12-11;
+# if it is revoked in the App settings, this workflow fails and opens an issue). The App token,
+# unlike GITHUB_TOKEN, triggers test.yml on Renovate's PRs and may change workflow files, which
+# Renovate needs to update GitHub Actions.
+
+on:
+  schedule:
+    # Monday and Thursday, 06:00 UTC. This cron is the only schedule: renovate.json has none, so
+    # every run acts. Automerge happens on the run after CI went green, security PRs on the next run.
+    - cron: "0 6 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      dryRun:
+        description: "Dry run: full (log only, no branches or PRs) or null (real run)"
+        type: choice
+        options: ["null", "full"]
+        default: "null"
+      logLevel:
+        description: "Renovate log level"
+        type: choice
+        options: ["info", "debug"]
+        default: "info"
+  # No pull_request trigger on purpose: a PR could change this file and use the App token
+  # (contents and workflows write) before anyone reviewed it. Config changes are checked by
+  # renovate-config.yml, which has no secrets.
+
+# GITHUB_TOKEN only needs to open the failure issue below. All of Renovate's write access comes
+# from the App token.
+permissions:
+  contents: read
+  issues: write
+
+# One run at a time, on a constant key, and never cancel a running one.
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: Renovate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get kt-renovate App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+
+      - name: Run Renovate
+        uses: renovatebot/github-action@6ade2f452bcca36cb9f578a9ca21cb1f16894fa5 # v48.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          # Must equal the validator image tag in renovate-config.yml (checked there). A custom
+          # manager in renovate.json bumps both together in the "renovate self-update" PR.
+          renovate-version: 45.14.1
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          # On the cron path `inputs` is empty, so the fallbacks give a real run at info level.
+          RENOVATE_DRY_RUN: ${{ inputs.dryRun || 'null' }}
+          LOG_LEVEL: ${{ inputs.logLevel || 'info' }}
+
+      # A failing scheduled run would otherwise stop updates without anyone noticing. Uses
+      # GITHUB_TOKEN, so it also fires when the App token step failed. One open issue collects
+      # repeated failures as comments. A run that succeeds but is blocked (rate limits, pending
+      # approvals) does not show up here: that is what the Dependency Dashboard issue is for.
+      - name: Report failed scheduled run
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open \
+            --search 'Renovate scheduled run failed in:title' \
+            --json number,title \
+            --jq 'map(select(.title == "Renovate scheduled run failed")) | .[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" \
+              --body "Renovate run failed again, updates are still paused. Logs: $run_url"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "Renovate scheduled run failed" \
+              --body "The scheduled Renovate run failed. Dependency and security updates are paused until this is fixed. Logs: $run_url"
+          fi

@@ -1,0 +1,52 @@
+name: Validate renovate.json
+
+# Checks the Renovate config on PRs that change it, so a broken renovate.json is caught at review
+# time and not on the next scheduled run. Not a required check: it only runs when these paths
+# change, and a required check that never runs would block every other PR.
+#
+# The validator runs in Renovate's own image (same source as the action in renovate.yml), so its
+# dependencies never enter package.json or yarn.lock. No secrets are available here.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - renovate.json
+      - .github/workflows/renovate.yml
+      - .github/workflows/renovate-config.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate renovate.json
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/renovatebot/renovate:45.14.1@sha256:31c4c39e707401b3ae8ac0e895040f551bb986c142221de2c472f891a95ce7a7
+      # Root avoids a workspace ownership mismatch between the runner user and the image's user
+      # when actions/checkout writes the clone. The container only reads renovate.json.
+      options: --user root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # --strict also fails on warnings. Without a file argument it finds renovate.json itself.
+      - name: Validate renovate.json (strict)
+        run: renovate-config-validator --strict
+
+      # The engine version in renovate.yml must equal this image's tag, or the check above
+      # validates against a different Renovate than the one that runs. The custom manager in
+      # renovate.json bumps both together; this catches it if that manager ever stops matching.
+      - name: renovate-version matches validator image
+        run: |
+          pin=$(grep -oE 'renovate-version: [0-9]+\.[0-9]+\.[0-9]+' .github/workflows/renovate.yml | head -1 | sed 's/.*: //')
+          img=$(grep -oE 'renovatebot/renovate:[0-9]+\.[0-9]+\.[0-9]+' .github/workflows/renovate-config.yml | head -1 | sed 's/.*://')
+          echo "renovate.yml renovate-version=$pin, validator image tag=$img"
+          if [ -z "$pin" ] || [ -z "$img" ]; then
+            echo "::error::could not read renovate-version ('$pin') or the validator image tag ('$img')"
+            exit 1
+          fi
+          if [ "$pin" != "$img" ]; then
+            echo "::error::renovate-version ($pin) differs from the validator image tag ($img). Bump them together."
+            exit 1
+          fi
