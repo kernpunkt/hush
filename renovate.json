@@ -1,0 +1,82 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "rangeStrategy": "bump",
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "platformCommit": "enabled",
+  "labels": ["dependencies"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "automerge": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["dependencies", "security"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Engine version pinned in the Renovate workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/renovate\\.yml$/"],
+      "matchStrings": ["renovate-version: (?<currentValue>\\S+)"],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "ghcr.io/renovatebot/renovate"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Majors wait for approval in the Dependency Dashboard",
+      "matchUpdateTypes": ["major"],
+      "labels": ["dependencies", "major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "engines.node is a support decision, not an update",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "description": "Non-major dev updates: one PR, merged when CI is green",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev dependencies (non-major)",
+      "automerge": true
+    },
+    {
+      "description": "Non-major runtime updates: one PR, merged by hand, because every fix(deps) merge is a release",
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "runtime dependencies (non-major)"
+    },
+    {
+      "description": "Non-major GitHub Actions updates: one PR, merged when CI is green",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "digest", "pinDigest"],
+      "groupName": "github actions",
+      "automerge": true
+    },
+    {
+      "description": "@types/node follows the supported Node major (engines.node >=24)",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "typescript is pinned to a minor on purpose (typescript-eslint support)",
+      "matchPackageNames": ["typescript"],
+      "matchUpdateTypes": ["minor"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Renovate action and engine move together and are merged by hand",
+      "matchPackageNames": [
+        "renovatebot/github-action",
+        "ghcr.io/renovatebot/renovate"
+      ],
+      "groupName": "renovate self-update",
+      "automerge": false
+    }
+  ]
+}
