@@ -39,6 +39,12 @@
       "enabled": false
     },
     {
+      "description": "Keep node-version ranges like 24.x in workflows; only propose new majors",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["node"],
+      "rangeStrategy": "replace"
+    },
+    {
       "description": "Non-major dev updates: one PR, merged when CI is green",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["minor", "patch"],
@@ -62,12 +68,6 @@
       "description": "@types/node follows the supported Node major (engines.node >=24)",
       "matchPackageNames": ["@types/node"],
       "allowedVersions": "<25"
-    },
-    {
-      "description": "typescript is pinned to a minor on purpose (typescript-eslint support)",
-      "matchPackageNames": ["typescript"],
-      "matchUpdateTypes": ["minor"],
-      "dependencyDashboardApproval": true
     },
     {
       "description": "Renovate action and engine move together and are merged by hand",
