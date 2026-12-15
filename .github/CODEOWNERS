@@ -23,7 +23,8 @@
 /src/config/ @kernpunkt/hush-maintainers
 /test/integration/ @kernpunkt/hush-maintainers
 
-# Merge level 3: who may read secrets. The ruleset requires 2 approvals for these files.
+# Merge level 3: who may read secrets. The factory runs a security run on these files; the ruleset requires an approval
+# of the team for them in any case.
 /src/commands/GrantCommand.ts @kernpunkt/hush-maintainers
 /src/commands/RevokeCommand.ts @kernpunkt/hush-maintainers
 /src/utils/findStatementByArn.ts @kernpunkt/hush-maintainers
