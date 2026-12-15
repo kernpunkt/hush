@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.849687747484">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850644690953">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -37,12 +37,12 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../resources/css/retype.css?v=4.6.0.849687747484" rel="stylesheet">
+    <link href="../../resources/css/retype.css?v=4.6.0.850644690953" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.849687747484" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.850644690953" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.849687747484" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.849687747484" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.850644690953" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../../resources/js/prism.js?v=4.6.0.850644690953" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -285,7 +285,7 @@ export const BACKEND_TYPES: Record&lt;BackendType, BackendTypeDefinition&gt; = {
 };</code></pre>
 </doc-codeblock></div>
 <ul>
-<li>With more than one settings type, <code translate="no" v-pre>settings</code> is the union of all of them in every function of an entry (<code translate="no" v-pre>create</code>, <code translate="no" v-pre>store</code> and <code translate="no" v-pre>checkValues</code>), so each of them narrows it to its own type, <strong>the AWS entry included</strong> (it does so already); otherwise <code translate="no" v-pre>yarn build</code> fails.</li>
+<li>With more than one settings type, <code translate="no" v-pre>settings</code> is the union of all of them in every function of an entry (<code translate="no" v-pre>create</code>, <code translate="no" v-pre>store</code> and <code translate="no" v-pre>checkValues</code>), so each of them narrows it to its own type, <strong>the AWS entry included</strong> (it does so already); otherwise <code translate="no" v-pre>pnpm build</code> fails.</li>
 <li><code translate="no" v-pre>required</code> and <code translate="no" v-pre>optional</code> list every field besides <code translate="no" v-pre>type</code> that a backend of this type may have. Hush! refuses any other field, so <strong>no credentials can end up in the file</strong>: let the backend find them the way its service&#x27;s tools do (a profile, an environment variable, a login), never as a field.</li>
 <li>The project setting checks that every listed field is a non-empty string. A field of another kind (a number, a list) needs a change to that check in <code translate="no" v-pre>checkBackend</code> in <code translate="no" v-pre>src/config/ProjectConfig.ts</code>, which today refuses every field that isn&#x27;t a string.</li>
 <li><code translate="no" v-pre>store</code> names the store a backend points to, e.g. <code translate="no" v-pre>AWS eu-central-1</code>. Two backends of the same type with the same <code translate="no" v-pre>store</code> are refused, so give it everything that tells two stores apart and fill in the defaults of optional fields.</li>
@@ -310,11 +310,11 @@ export const BACKEND_TYPES: Record&lt;BackendType, BackendTypeDefinition&gt; = {
 <p>The unit tests must not call the real service: mock its client, as <code translate="no" v-pre>test/support/fakeSecretsManager.ts</code> does for AWS. <strong>Use only made-up values in tests and examples.</strong></p>
 <p>Then run the checks:</p>
 <div id="3-pass-the-shared-backend-tests-code-2" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-bash"><code v-pre class="language-bash">yarn build
-yarn eslint
-yarn test</code></pre>
+<pre translate="no" class="language-bash"><code v-pre class="language-bash">pnpm build
+pnpm eslint
+pnpm test</code></pre>
 </doc-codeblock></div>
-<p>Tests against the real service belong in <code translate="no" v-pre>test/integration</code> and don&#x27;t run with <code translate="no" v-pre>yarn test</code>.</p>
+<p>Tests against the real service belong in <code translate="no" v-pre>test/integration</code> and don&#x27;t run with <code translate="no" v-pre>pnpm test</code>.</p>
 
                 
                 <!-- Required only on API pages -->
