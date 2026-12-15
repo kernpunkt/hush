@@ -12,9 +12,10 @@
 /src/
 /test/
 
-# The rules of the agent need an approval.
+# The rules of the agent and the release process need an approval.
 /AGENTS.md @kernpunkt/hush-maintainers
 /CLAUDE.md @kernpunkt/hush-maintainers
+/RELEASING.md @kernpunkt/hush-maintainers
 
 # Merge level 2 inside the paths above: the code that reads, writes and deletes secrets, the project configuration,
 # and the integration tests, which CI does not run.
