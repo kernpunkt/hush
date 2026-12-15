@@ -3,8 +3,8 @@ import { readFileSync } from "fs";
 import path from "path";
 import { ESLint } from "eslint";
 
-// NFR-02-AC1: yarn eslint fails as soon as a command imports an AWS or Azure
-// library, and the test workflow runs yarn eslint.
+// NFR-02-AC1: pnpm eslint fails as soon as a command imports an AWS or Azure
+// library, and the test workflow runs pnpm eslint.
 
 const repoRoot = path.resolve(import.meta.dirname, "../../..");
 const eslint = new ESLint({ cwd: repoRoot });
@@ -51,6 +51,6 @@ describe("lint rule against cloud libraries in commands", () => {
     it("is run by the test workflow", () => {
         const workflow = readFileSync(path.join(repoRoot, ".github/workflows/test.yml"), "utf8");
 
-        expect(workflow).toMatch(/run:\s*yarn eslint\s*$/m);
+        expect(workflow).toMatch(/run:\s*pnpm eslint\s*$/m);
     });
 });

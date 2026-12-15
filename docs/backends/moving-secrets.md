@@ -37,7 +37,7 @@ You need read access to the source and, for a vault, the role "Key Vault Secrets
 
 `--dry-run` reads and checks, but writes nothing:
 
-`yarn hush copy shop-dev shop-prod shop_old --from frankfurt --to vault --dry-run`
+`pnpm hush copy shop-dev shop-prod shop_old --from frankfurt --to vault --dry-run`
 
 ```
 Hush! 🤫 — Copy (dry run)
@@ -62,7 +62,7 @@ What to do with a key that doesn't fit:
 
 Run the command without `--dry-run`, with the keys that fit. Here that is only `shop-dev`:
 
-`yarn hush copy shop-dev --from frankfurt --to vault`
+`pnpm hush copy shop-dev --from frankfurt --to vault`
 
 ```
 Hush! 🤫 — Copy
@@ -105,6 +105,6 @@ Commit the change. From now on, `push`, `pull`, `cat` and `delete` use the vault
 
 ## 5. Tell the team
 
-Everyone pulls the moved keys once with the new setting, for example `yarn hush pull shop-dev .env`. That gives their `.hushrc.json` the version of the new store.
+Everyone pulls the moved keys once with the new setting, for example `pnpm hush pull shop-dev .env`. That gives their `.hushrc.json` the version of the new store.
 
-The old secrets stay in the source. When nobody needs them anymore, delete them **with the previous setting** (where the key still belongs to the source), for example `yarn hush delete shop-dev`.
+The old secrets stay in the source. When nobody needs them anymore, delete them **with the previous setting** (where the key still belongs to the source), for example `pnpm hush delete shop-dev`.

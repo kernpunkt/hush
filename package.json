@@ -8,6 +8,7 @@
   },
   "version": "4.3.1",
   "license": "MIT",
+  "packageManager": "pnpm@12.23.0",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -23,11 +24,11 @@
   "scripts": {
     "build": "rm -rf ./dist && tsc",
     "watch": "rm -rf ./dist && tsc -w",
-    "hush": "yarn build && node dist/hush.js",
+    "hush": "pnpm build && node dist/hush.js",
     "prettier": "prettier --write --ignore-unknown .",
     "eslint": "eslint .",
     "eslint:fix": "eslint --fix .",
-    "prepack": "rm -rf dist && yarn build && yarn test",
+    "prepack": "rm -rf dist && pnpm build && pnpm test",
     "test": "vitest test/unit --run",
     "test:integration": "vitest test/integration --run",
     "test:unit": "vitest test/unit --run",
