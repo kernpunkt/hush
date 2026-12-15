@@ -64,6 +64,7 @@ Rules:
 
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`@commitlint/config-conventional`): `type: description`, no ticket id in the message.
 - The type decides the release: `feat` → minor, `fix` and `perf` → patch, a breaking change (`feat!:` or `BREAKING CHANGE:`) → major; `docs`, `test`, `refactor`, `build`, `ci` and `chore` release nothing. semantic-release runs only in the public repo `kernpunkt/hush`, not here.
+- Releases to `kernpunkt/hush` and the sync back are done by the maintainers, as described in `RELEASING.md`. Agents never push to the remote `public` and never open PRs in `kernpunkt/hush`.
 - Husky runs commitlint on the message and, before each commit, lint-staged (ESLint `--fix` and Prettier on the staged files) and `pnpm test`. Never commit with `--no-verify`.
 - Prettier (`.prettierrc`): 2 spaces, double quotes, semicolons, trailing commas `es5`, 80 columns. Format only the files you change, never a whole folder, and keep untouched lines as they are.
 - `pnpm-lock.yaml` is in `.prettierignore`: change it only through `pnpm install` / `pnpm add`, never by hand or with a formatter.
