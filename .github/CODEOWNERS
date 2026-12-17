@@ -12,9 +12,10 @@
 /src/
 /test/
 
-# The rules of the agent need an approval.
+# The rules of the agent and the release process need an approval.
 /AGENTS.md @kernpunkt/hush-maintainers
 /CLAUDE.md @kernpunkt/hush-maintainers
+/RELEASING.md @kernpunkt/hush-maintainers
 
 # Merge level 2 inside the paths above: the code that reads, writes and deletes secrets, the project configuration,
 # and the integration tests, which CI does not run.
@@ -22,7 +23,8 @@
 /src/config/ @kernpunkt/hush-maintainers
 /test/integration/ @kernpunkt/hush-maintainers
 
-# Merge level 3: who may read secrets. The ruleset requires 2 approvals for these files.
+# Merge level 3: who may read secrets. The factory runs a security run on these files; the ruleset requires an approval
+# of the team for them in any case.
 /src/commands/GrantCommand.ts @kernpunkt/hush-maintainers
 /src/commands/RevokeCommand.ts @kernpunkt/hush-maintainers
 /src/utils/findStatementByArn.ts @kernpunkt/hush-maintainers
