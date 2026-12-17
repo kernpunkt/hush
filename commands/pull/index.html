@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850830256535">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.850830479452">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -43,11 +43,11 @@
 
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
-    <link href="../../resources/css/retype.css?v=4.6.0.850830256535" rel="stylesheet">
+    <link href="../../resources/css/retype.css?v=4.6.0.850830479452" rel="stylesheet">
 
-    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.850830256535" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../../resources/js/config.js?v=4.6.0.850830479452" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.850830256535" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../../resources/js/lunr.js?v=4.6.0.850830479452" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -198,8 +198,6 @@
     </div>
 </div>
 <p>If the newly pulled version of the <code translate="no" v-pre>.env</code> file contains <strong>additions, changes, or deletions</strong>, your local <code translate="no" v-pre>.env</code> file will not be overwritten. You can review those changes and then <strong>re-run the command with the <code translate="no" v-pre>--force</code> flag</strong>.</p>
-<p>The written <code translate="no" v-pre>.env</code> file starts with the line <code translate="no" v-pre># Managed by Hush! as &quot;&lt;key&gt;&quot;</code> and an empty line, followed by one line per entry, and ends with a newline. A line you append later, for example with <code translate="no" v-pre>echo LOCAL=1 &gt;&gt; .env</code>, becomes an entry of its own.</p>
-<p>If the stored secret has no text value, for example a binary secret in the AWS Secrets Manager, <code translate="no" v-pre>hush pull</code> stops with the error <code translate="no" v-pre>Secret hush-&lt;key&gt; has no text value (SecretString) and can't be read by Hush.</code> It then writes neither the <code translate="no" v-pre>.env</code> file nor <code translate="no" v-pre>.hushrc.json</code>, even with <code translate="no" v-pre>--force</code>.</p>
 
                 
                 <!-- Required only on API pages -->
