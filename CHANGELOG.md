@@ -1,3 +1,9 @@
+## [4.3.2](https://github.com/kernpunkt/hush/compare/v4.3.1...v4.3.2) (2026-12-17)
+
+### Bug Fixes
+
+- correct times, pull diff, final newline and missing secret values ([#68](https://github.com/kernpunkt/hush/issues/68)) ([ea0c26b](https://github.com/kernpunkt/hush/commit/ea0c26b8b4bec33a09ce9c6fa59e59b540060d74))
+
 ## [4.3.1](https://github.com/kernpunkt/hush/compare/v4.3.0...v4.3.1) (2026-12-04)
 
 ### Bug Fixes
