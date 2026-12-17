@@ -25,3 +25,5 @@ All keys get prefixed with `hush-` in the AWS SecretsManager to avoid namespace 
 !!!
 
 If the newly pulled version of the `.env` file contains **additions, changes, or deletions**, your local `.env` file will not be overwritten. You can review those changes and then **re-run the command with the `--force` flag**.
+
+The written `.env` file starts with the line `# Managed by Hush! as "<key>"` and an empty line, followed by one line per entry, and ends with a newline. A line you append later, for example with `echo LOCAL=1 >> .env`, becomes an entry of its own.

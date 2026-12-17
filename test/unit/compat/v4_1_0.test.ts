@@ -62,7 +62,9 @@ vi.mock("os", osWithTestUser);
  * hand: the diff warnings of pull (08 and 11), where 4.1.0 listed every key
  * on both sides as [CHANGE] although its value was equal
  * (kernpunkt/hush#56); they no longer list GREETING and JSON_CONFIG as
- * [CHANGE].
+ * [CHANGE]. Also by hand: the .env files written by pull (07, 09, 12, 16,
+ * 17 and 18), which 4.1.0 wrote without a final newline
+ * (kernpunkt/hush#57); each section now has one more empty line at its end.
  *
  * The golden transcript test runs unchanged on 4.1.0, so this file imports
  * nothing from src/ except HushCommand and nothing from test/support/. The

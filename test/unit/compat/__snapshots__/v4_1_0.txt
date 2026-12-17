@@ -148,6 +148,7 @@ GREETING="Hello, World"
 DATABASE_URL="postgres://app:made-up-password@db.example.test:5432/app?ssl=true"
 JSON_CONFIG='{"debug":true}'
 
+
 ### setup: change .env locally
 
 === 08 $ hush pull compat-app .env
@@ -180,6 +181,7 @@ API_TOKEN="made-up-token-123"
 GREETING="Hello, World"
 DATABASE_URL="postgres://app:made-up-password@db.example.test:5432/app?ssl=true"
 JSON_CONFIG='{"debug":true}'
+
 
 ### setup: a teammate pushes version 5 of hush-compat-app
 
@@ -219,6 +221,7 @@ out|
 
 API_TOKEN="made-up-token-789"
 GREETING="Hello, World"
+
 --- file .hushrc.json
 {
   "hush-compat-app": {
@@ -308,6 +311,7 @@ out|
 API_TOKEN="made-up-token-410"
 JSON_CONFIG='{"debug":false}'
 
+
 === 17 $ hush pull legacy-2.0 .env.legacy-2.0
 exit code: 0
 out| Hush! 🤫 — Pull
@@ -335,6 +339,7 @@ out|
 # Managed by Hush! as "hush-legacy-2.0"
 
 API_TOKEN="made-up-token-200"
+
 
 === 18 $ hush pull legacy-2.1 .env.legacy-2.1
 exit code: 0
@@ -367,6 +372,7 @@ out|
 
 API_TOKEN="made-up-token-100"
 GREETING="Hello, legacy"
+
 
 === 19 $ hush cat legacy-2.1
 exit code: 0

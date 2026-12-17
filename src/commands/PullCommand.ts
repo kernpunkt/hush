@@ -75,7 +75,10 @@ class PullCommand extends BaseCommand {
       secretLines.push(`${secret.key}=${quoteValue(secret.value)}`);
     }
 
-    writeFileSync(filename, secretLines.join("\n"));
+    // End with exactly one newline, so that a line appended later is an entry
+    // of its own. Without entries, the empty line already ends the file.
+    const content = secretLines.join("\n");
+    writeFileSync(filename, content.endsWith("\n") ? content : `${content}\n`);
 
     this.versionManager.updateVersionsFile(
       VersionManager.versionName(this.getKey(), this.backend),
