@@ -46,11 +46,18 @@ class PullCommand extends BaseCommand {
     const filename = path.resolve(this.envFile);
 
     const secretString = await this.backend.read(this.getKey());
+    if (!secretString) {
+      throw new Error(
+        `Secret ${chalk.bold(
+          this.getKey()
+        )} has no text value (SecretString) and can't be read by Hush.`
+      );
+    }
 
     const secretsOutput: SecretEntry[] = [];
 
     const secretPayload = new SecretPayloadManager().fromSecretString(
-      secretString || "[]",
+      secretString,
       this.getKey()
     );
 
@@ -75,7 +82,10 @@ class PullCommand extends BaseCommand {
       secretLines.push(`${secret.key}=${quoteValue(secret.value)}`);
     }
 
-    writeFileSync(filename, secretLines.join("\n"));
+    // End with exactly one newline, so that a line appended later is an entry
+    // of its own. Without entries, the empty line already ends the file.
+    const content = secretLines.join("\n");
+    writeFileSync(filename, content.endsWith("\n") ? content : `${content}\n`);
 
     this.versionManager.updateVersionsFile(
       VersionManager.versionName(this.getKey(), this.backend),

@@ -6,7 +6,7 @@ import { format, formatRelative } from "date-fns";
  * @author Joern Meyer <joern.meyer@kernpunkt.de>
  */
 class DateFormatter {
-  static readonly FORMAT = "yyyy-MM-dd hh:ii:ss";
+  static readonly FORMAT = "yyyy-MM-dd HH:mm:ss";
 
   /**
    * Formats the date as a date string using the format provided in this class.
