@@ -229,4 +229,36 @@ describe("PullCommand", () => {
             consoleErrorSpy.mockRestore();
         }
     });
+    describe("with a secret that has no text value (kernpunkt/hush#41)", () => {
+        const expectedError = "Secret hush-secret-name has no text value (SecretString) and can't be read by Hush.";
+        const cases: [string, any, boolean][] = [
+            ["no SecretString", { $metadata: {}, SecretString: undefined }, false],
+            ["a binary secret", { $metadata: {}, SecretBinary: new Uint8Array([1, 2, 3]) }, false],
+            ["an empty SecretString", { $metadata: {}, SecretString: "" }, false],
+            ["no SecretString and --force", { $metadata: {}, SecretString: undefined }, true],
+            ["an empty SecretString and --force", { $metadata: {}, SecretString: "" }, true],
+        ];
+
+        for (const [name, response, force] of cases) {
+            it(`throws and writes neither .env nor .hushrc.json with ${name}`, async () => {
+                const command = new PullCommand({ key: "secret-name", envFile: "./.env.test", force });
+                command.setLineReader(new MockLineReader([
+                    { key: "HELLO", value: "WORLD" },
+                ]));
+                secretsManagerMock.on(GetSecretValueCommand).resolves(response);
+
+                await expect(command.execute()).rejects.toThrow(expectedError);
+                expect(writeFileSyncMock).not.toHaveBeenCalled();
+            });
+        }
+
+        it("throws and writes nothing when the local .env is empty", async () => {
+            const command = new PullCommand({ key: "secret-name", envFile: "./.env.test" });
+            command.setLineReader(new MockLineReader([]));
+            secretsManagerMock.on(GetSecretValueCommand).resolves({ $metadata: {}, SecretString: undefined });
+
+            await expect(command.execute()).rejects.toThrow(expectedError);
+            expect(writeFileSyncMock).not.toHaveBeenCalled();
+        });
+    });
 });

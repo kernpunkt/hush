@@ -46,11 +46,18 @@ class PullCommand extends BaseCommand {
     const filename = path.resolve(this.envFile);
 
     const secretString = await this.backend.read(this.getKey());
+    if (!secretString) {
+      throw new Error(
+        `Secret ${chalk.bold(
+          this.getKey()
+        )} has no text value (SecretString) and can't be read by Hush.`
+      );
+    }
 
     const secretsOutput: SecretEntry[] = [];
 
     const secretPayload = new SecretPayloadManager().fromSecretString(
-      secretString || "[]",
+      secretString,
       this.getKey()
     );
 
