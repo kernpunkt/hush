@@ -54,7 +54,17 @@ vi.mock("os", osWithTestUser);
  * break, not an outdated snapshot. The one edit by hand: the line
  * `copy [options] <keys...>` in the two help listings, the new command of
  * stage 2 that NFR-03-AC3 allows ("bis auf den neuen Befehl copy in der
- * Hilfe"). Remove those two lines before re-recording on 4.1.0.
+ * Hilfe"). Remove those two lines before re-recording on 4.1.0. Also by
+ * hand: the times in the lines "Updated at:" (pull) and "scheduled for
+ * deletion at" (delete), which 4.1.0 printed with hour on the 12-hour clock
+ * and the ISO weekday as minutes (kernpunkt/hush#55); they now read
+ * HH:mm:ss. Re-recording on 4.1.0 brings back the old times. Also by
+ * hand: the diff warnings of pull (08 and 11), where 4.1.0 listed every key
+ * on both sides as [CHANGE] although its value was equal
+ * (kernpunkt/hush#56); they no longer list GREETING and JSON_CONFIG as
+ * [CHANGE]. Also by hand: the .env files written by pull (07, 09, 12, 16,
+ * 17 and 18), which 4.1.0 wrote without a final newline
+ * (kernpunkt/hush#57); each section now has one more empty line at its end.
  *
  * The golden transcript test runs unchanged on 4.1.0, so this file imports
  * nothing from src/ except HushCommand and nothing from test/support/. The

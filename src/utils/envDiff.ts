@@ -18,44 +18,25 @@ export default function envDiff(
   currentSecrets: SecretEntry[],
   newSecrets: SecretEntry[]
 ): EnvDiffResult {
-  // Transform currentSecrets and newSecrets to an array of strings
-  const currentLines = currentSecrets.map(
-    (item) => `${item.key}="${item.value}"`
+  const line = (item: SecretEntry) => `${item.key}="${item.value}"`;
+  const currentValues = new Map(
+    currentSecrets.map((item) => [item.key, item.value])
   );
-  const newLines = newSecrets.map((item) => `${item.key}="${item.value}"`);
+  const newKeys = new Set(newSecrets.map((item) => item.key));
 
-  const addedRaw = newLines.filter((item) => !currentLines.includes(item));
-  const removedRaw = currentLines.filter((item) => !newLines.includes(item));
-  const changesObject =
-    addedRaw.length && removedRaw.length
-      ? newLines
-          .map((item) => {
-            const key = item.split("=")[0];
-            const value = item.split("=")[1];
-            return { key, value };
-          })
-          .filter((curr) => {
-            return currentLines.some((item) => {
-              const key = item.split("=")[0];
-              return curr.key === key;
-            });
-          })
-      : [];
-
-  const added = addedRaw.filter((item) => {
-    const key = item.split("=")[0];
-    return !changesObject.some((item) => {
-      return item.key === key;
-    });
-  });
-  const removed = removedRaw.filter((item) => {
-    const key = item.split("=")[0];
-    return !changesObject.some((item) => {
-      return item.key === key;
-    });
-  });
-
-  const changed = changesObject.map((item) => `${item.key}=${item.value}`);
+  const added = newSecrets
+    .filter((item) => !currentValues.has(item.key))
+    .map(line);
+  const removed = currentSecrets
+    .filter((item) => !newKeys.has(item.key))
+    .map(line);
+  const changed = newSecrets
+    .filter(
+      (item) =>
+        currentValues.has(item.key) &&
+        currentValues.get(item.key) !== item.value
+    )
+    .map(line);
 
   return {
     added,
