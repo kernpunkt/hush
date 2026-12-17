@@ -58,7 +58,11 @@ vi.mock("os", osWithTestUser);
  * hand: the times in the lines "Updated at:" (pull) and "scheduled for
  * deletion at" (delete), which 4.1.0 printed with hour on the 12-hour clock
  * and the ISO weekday as minutes (kernpunkt/hush#55); they now read
- * HH:mm:ss. Re-recording on 4.1.0 brings back the old times.
+ * HH:mm:ss. Re-recording on 4.1.0 brings back the old times. Also by
+ * hand: the diff warnings of pull (08 and 11), where 4.1.0 listed every key
+ * on both sides as [CHANGE] although its value was equal
+ * (kernpunkt/hush#56); they no longer list GREETING and JSON_CONFIG as
+ * [CHANGE].
  *
  * The golden transcript test runs unchanged on 4.1.0, so this file imports
  * nothing from src/ except HushCommand and nothing from test/support/. The

@@ -159,8 +159,6 @@ out|
 out| 	[ADD   ] DATABASE_URL="postgres://app:made-up-password@db.example.test:5432/app?ssl=true"
 out| 	[REMOVE] LOCAL_ONLY="only-on-this-machine"
 out| 	[CHANGE] API_TOKEN="made-up-token-123"
-out| 	[CHANGE] GREETING="Hello, World"
-out| 	[CHANGE] JSON_CONFIG="{"debug":true}"
 out|
 out| If you're sure you want to incorporate those diffs, rerun this command with the --force flag.
 
@@ -202,7 +200,6 @@ out|
 out| 	[REMOVE] DATABASE_URL="postgres://app:made-up-password@db.example.test:5432/app?ssl=true"
 out| 	[REMOVE] JSON_CONFIG="{"debug":true}"
 out| 	[CHANGE] API_TOKEN="made-up-token-789"
-out| 	[CHANGE] GREETING="Hello, World"
 out|
 out| If you're sure you want to incorporate those diffs, rerun this command with the --force flag.
 
