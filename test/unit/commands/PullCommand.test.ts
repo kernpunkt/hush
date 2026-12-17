@@ -117,6 +117,24 @@ describe("PullCommand", () => {
         expect(result).toContain("successfully written");
         expect(result).toContain(".env.test");
     });
+    it("prints the time of the update on the 24-hour clock", async () => {
+        const command = new PullCommand({ key: "secret-name", envFile: "./.env.test", force: true});
+        command.setLineReader(new MockLineReader([]));
+
+        secretsManagerMock.on(GetSecretValueCommand).resolves({
+            $metadata: {},
+            SecretString: JSON.stringify({
+                message: "Pushed by a teammate",
+                version: 3,
+                updated_at: "2026-12-02T15:40:12",
+                secrets: [{ key: "API_KEY", value: "example" }],
+            })
+        });
+
+        const result = await command.execute();
+
+        expect(result).toContain("Updated at: 2026-12-02 15:40:12");
+    });
     it("will write without force if secret file is empty", async () => {
         const command = new PullCommand({ key: "secret-name", envFile: "./.env.test"});
         command.setLineReader(new MockLineReader([]));

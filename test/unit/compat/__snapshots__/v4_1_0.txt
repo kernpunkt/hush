@@ -137,7 +137,7 @@ out|
 out| Done!
 out| Message: Secret version uploaded by hush-test-user.
 out| Version: 2
-out| Updated at: 2026-03-14 09:06:53
+out| Updated at: 2026-03-14 09:26:53
 out| Secrets successfully written to .env.
 out|
 --- file .env
@@ -172,7 +172,7 @@ out|
 out| Done!
 out| Message: Secret version uploaded by hush-test-user.
 out| Version: 2
-out| Updated at: 2026-03-14 09:06:53
+out| Updated at: 2026-03-14 09:26:53
 out| Secrets successfully written to .env.
 out|
 --- file .env
@@ -214,7 +214,7 @@ out|
 out| Done!
 out| Message: Pushed by a teammate.
 out| Version: 5
-out| Updated at: 2026-03-13 05:05:00
+out| Updated at: 2026-03-13 17:45:00
 out| Secrets successfully written to .env.
 out|
 --- file .env
@@ -293,7 +293,7 @@ out|
 out| Done!
 out| Message: Stored by Hush! 4.1.0.
 out| Version: 3
-out| Updated at: 2025-11-02 08:07:30
+out| Updated at: 2025-11-02 08:15:30
 out| Secrets successfully written to .env.legacy-4.1.0.
 out|
 --- file .hushrc.json
@@ -319,7 +319,7 @@ out|
 out| Done!
 out| Message: Stored by Hush! 2.0.
 out| Version: 0
-out| Updated at: 2024-06-30 10:07:00
+out| Updated at: 2024-06-30 22:10:00
 out| Secrets successfully written to .env.legacy-2.0.
 out|
 --- file .hushrc.json
@@ -347,7 +347,7 @@ out|
 out| Done!
 out| Message: Legacy version of Hush! secret before messages.
 out| Version: 0
-out| Updated at: 2026-03-14 09:06:53
+out| Updated at: 2026-03-14 09:26:53
 out| Secrets successfully written to .env.legacy-2.1.
 out|
 --- file .hushrc.json
@@ -521,7 +521,7 @@ err| 🙈 Error! — Secret with key hush-missing could not be deleted because i
 exit code: 0
 out| Hush! 🤫 — Delete
 out|
-out| Done! Your secret hush-compat-app was successfully scheduled for deletion at 2026-04-13 09:01:53
+out| Done! Your secret hush-compat-app was successfully scheduled for deletion at 2026-04-13 09:26:53
 --- secret hush-compat-app
 SecretString: {"message":"Secret version uploaded by hush-test-user.","version":7,"secrets":[{"key":"API_TOKEN","value":"made-up-token-789"},{"key":"GREETING","value":"Hello, World"}],"updated_at":"2026-03-14T09:26:53.000Z"}
 ResourcePolicy: {"Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::123456789012:user/max.mustermann"},"Action":["secretsmanager:*"],"Resource":["*"]}],"Version":"2012-10-17"}
