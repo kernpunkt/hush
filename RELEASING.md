@@ -4,7 +4,7 @@ Hush! lives in two repos that share their history:
 
 | Repo                      | Visibility | What happens there                                                                                                                                                                                                                                                               |
 | ------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kernpunkt/hush-upstream` | private    | All development, by people, the software factory and Renovate. `main` takes PRs only, with a code-owner review and the check `test`. Release and docs workflows are disabled.                                                                                                    |
+| `kernpunkt/hush-upstream` | private    | All development, by people and the software factory. `main` takes PRs only, with a code-owner review and the check `test`. Release and docs workflows are disabled.                                                                                                              |
 | `kernpunkt/hush`          | public     | Releases. On every push to `main`, semantic-release creates the tag, the GitHub release and the commit `chore(release): <version> [skip ci]` (`CHANGELOG.md`, `package.json`), and `docs/` is published to [hush.kernpunkt.de](https://hush.kernpunkt.de). Renovate is disabled. |
 
 Why two: the factory merges its PRs with the title of the work item as commit title. These titles are no Conventional Commits, and their `(#n)` point to PRs in hush-upstream, which would link to other PRs in the public repo. A release therefore squashes everything since the last release into one commit whose Conventional Commits title a person chooses, and semantic-release takes the version from that title.
@@ -81,12 +81,13 @@ Then `pnpm build && pnpm eslint && pnpm test`, `git commit` (the hooks run as us
 
 Tags exist only in kernpunkt/hush: semantic-release creates them there and does not run in hush-upstream. hush-upstream has the tags up to `v4.3.1`, from the time it was created. The sync script fetches the public tags into your clone (for `git describe` and the like); it doesn't push them to hush-upstream.
 
-## First back-sync
+## Before the first release
 
-hush-upstream was created from public `main` at `1f30113`. Two PRs are open in kernpunkt/hush: #64 (Renovate) and #65 (dependency updates). Once both are merged there (#65 is a `fix(deps)` and makes a patch release), run the first back-sync before the first release from hush-upstream; the release script refuses until then.
+hush-upstream was created from public `main` at `1f30113`, so public `main` is already contained in upstream `main`: the first release needs no back-sync before it.
 
-That sync brings the Renovate workflows (from #64). Renovate runs in hush-upstream only:
+Two PRs in kernpunkt/hush are parked: kernpunkt/hush#64 (self-hosted Renovate) and kernpunkt/hush#65 (dependency updates). Don't merge them there.
 
-- In kernpunkt/hush, disable `Renovate` (`.github/workflows/renovate.yml`) under Actions right after #64 is merged, before its first scheduled run.
-- In hush-upstream, before the first back-sync: install the GitHub App `kt-renovate` on the repo, and set the variable `RENOVATE_APP_CLIENT_ID` and the secret `RENOVATE_APP_PRIVATE_KEY` as in kernpunkt/hush. Without them, every scheduled run fails and opens an issue.
-- Renovate's PRs change `package.json`, which has a code owner, so a maintainer approves them before they merge. Dependency updates reach users with the next release.
+- kernpunkt/hush#65 is redone in hush-upstream, where all development happens, and reaches users with the next release.
+- Renovate stays off for now. Once it is set up, it runs in hush-upstream only: install the GitHub App `kt-renovate` on hush-upstream, set the variable `RENOVATE_APP_CLIENT_ID` and the secret `RENOVATE_APP_PRIVATE_KEY` as in kernpunkt/hush, and bring the workflows and `renovate.json` of kernpunkt/hush#64 in by a PR to hush-upstream. Without the app and the secrets, every scheduled run fails and opens an issue. Renovate's PRs change `package.json`, which has a code owner, so a maintainer approves them before they merge.
+
+If either PR is merged in kernpunkt/hush after all, back-sync before the next release, see [Back-sync](#back-sync). For kernpunkt/hush#64, also disable `Renovate` (`.github/workflows/renovate.yml`) in kernpunkt/hush under Actions before its first scheduled run.
