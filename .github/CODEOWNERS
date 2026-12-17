@@ -1,0 +1,34 @@
+# Code owners of Hush!. They mirror the merge levels of the software factory in factory.config.yaml of
+# kernpunkt/hush-factory, see docs/core/github-access.md in kernpunkt/software-factory-template.
+# The last matching line wins.
+
+# Catch-all: every path without its own line needs an approval (merge level 2), such as package.json.
+* @kernpunkt/hush-maintainers
+
+# No code owner: the factory merges docs without approval (merge level 0), and code and unit tests once the
+# CI check test passed (merge level 1).
+/docs/
+/*.md
+/src/
+/test/
+
+# The rules of the agent and the release process need an approval.
+/AGENTS.md @kernpunkt/hush-maintainers
+/CLAUDE.md @kernpunkt/hush-maintainers
+/RELEASING.md @kernpunkt/hush-maintainers
+
+# Merge level 2 inside the paths above: the code that reads, writes and deletes secrets, the project configuration,
+# and the integration tests, which CI does not run.
+/src/backends/ @kernpunkt/hush-maintainers
+/src/config/ @kernpunkt/hush-maintainers
+/test/integration/ @kernpunkt/hush-maintainers
+
+# Merge level 3: who may read secrets. The factory runs a security run on these files; the ruleset requires an approval
+# of the team for them in any case.
+/src/commands/GrantCommand.ts @kernpunkt/hush-maintainers
+/src/commands/RevokeCommand.ts @kernpunkt/hush-maintainers
+/src/utils/findStatementByArn.ts @kernpunkt/hush-maintainers
+/src/utils/removeStatementByArn.ts @kernpunkt/hush-maintainers
+
+# The rules themselves always need an approval.
+/.github/ @kernpunkt/hush-maintainers

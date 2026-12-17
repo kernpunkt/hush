@@ -108,6 +108,16 @@ describe("DeleteCommand with a backend that reports how the deletion went", () =
         expect(removeVersionSpy).toHaveBeenCalledTimes(1);
     });
 
+    it("prints the deletion date with the time on the 24-hour clock", async () => {
+        const result = stripAnsi(
+            await new DeleteCommand({ key: "hello-world" })
+                .setBackend(backendWith({ deletionDate: new Date(2026, 11, 2, 15, 40, 12) }))
+                .execute()
+        );
+
+        expect(result).toBe("Done! Your secret hush-hello-world was successfully scheduled for deletion at 2026-12-02 15:40:12");
+    });
+
     it("says the entry was soft-deleted and why it isn't gone, and keeps its version", async () => {
         const result = command({
             purgeRefused: true,
